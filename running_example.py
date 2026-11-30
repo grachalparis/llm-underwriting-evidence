@@ -7,7 +7,7 @@ Run:  python running_example.py      (Python 3.8+, standard library only)
 """
 import sys
 from stats_core import (Z, upper, lower, verdict, equivalence, paired_newcombe, unpaired_newcombe, wald_two,
-                        paired_change, nam_paired_n, n_for_power)
+                        paired_change, nam_paired_n, n_for_power, exact_power)
 
 try:
     sys.stdout.reconfigure(encoding='utf-8')
@@ -73,35 +73,46 @@ check('Route 2 margin at $3 saving, points', S_LOW / (PI * C_MISS), 0.4, 1)
 print('\nSizing (Section 4.5, Appendix D.4)')
 n_typed_dia = nam_paired_n(d1, PSI)
 check_n('Typed diabetic files for the 1.90-point margin (Nam, 80% power)', n_typed_dia, 960, -1)
+n_ceil = n_for_power(0.04, 0.95, CEIL_OMIT)     # planning rate 4% (the LLM as good as today's abstractors)
+check_n('Typed diabetic files for the 5% omission ceiling (80% power)', n_ceil, 2720)
+check_n('  files added to the 960 of the main draw', n_ceil - 960, 1760)
 n_low = nam_paired_n(S_LOW / (PI * C_MISS), PSI)
 check_n('Typed diabetic files at the low-end margin (~0.4 points)', n_low, 22500, -2)
-check_n('  ratio to 960, times', n_low / 960, 23, 0)
-check_n('Simple random sample for 1,360 diabetic files', 1360 / PI, 9100, -2)
+check_n('  ratio to 2,720, times', n_low / 2720, 8, 0)
+check_n('Simple random sample for 3,120 diabetic files', 3120 / PI, 20800, -2)
 n_comm = n_for_power(0.0025, 0.975, 0.0088)   # the printed 0.88% ceiling; planning rate 0.25% (not printed in the paper)
 check_n('Typed non-diabetic files for the 0.88% ceiling', n_comm, 1170)
 n_dec = n_for_power(0.005, 0.975, 0.01)        # planning rate 0.5% (not printed in the paper)
 check_n('Typed files for the 1% bound on more adverse decisions', n_dec, 2470)
+from statistics import NormalDist
+def ni_power(margin, n, disc, alpha):
+    return NormalDist().cdf(margin * (n / disc) ** 0.5 - Z(1 - alpha))
+check_n('Files for 80%: commission margin 0.34, discordance 0.5%', nam_paired_n(0.0034, 0.005, alpha=0.025), 3400, -2)   # the printed 0.34-point margin
+check_n('Files for 80%: decision margin 0.5, discordance 1%', nam_paired_n(0.005, 0.01, alpha=0.025), 3100, -2)
+check_n('Power, commission margin at 1,540 files, %', 100 * ni_power(0.0034, 1540, 0.005, 0.025), 50, -1)
+check_n('Power, decision margin at 2,500 files, %', 100 * ni_power(0.005, 2500, 0.01, 0.025), 70, -1)
+check_n('Power, handwritten ceiling at 400 files, 4% rate, %', 100 * exact_power(400, 0.04, 0.95, CEIL_OMIT), 20, -1)
 
 print('\nCost of the test (Appendix D.4)')
-files_ref = 3200 + 500
+files_ref = 4960 + 500
 cost = files_ref * 2 * MIN_PER_FILE * RATE
-check_n('Reference answers, 3,700 files, $', cost, 90000, -4)
-check_n('Break-even at $15 per file, files', 90000 / S, 6000, -3)
-check_n('Break-even at $3 per file, files', 90000 / S_LOW, 30000, -4)
+check_n('Reference answers, 5,460 files, $', cost, 133000, -3)
+check_n('Break-even at $15 per file, files', cost / S, 8800, -2)
+check_n('Break-even at $3 per file, files', cost / S_LOW, 44000, -3)
 cost_low = 22500 * 2 * MIN_PER_FILE * RATE
 check_n('Low end: reference answers for 22,500 files, $', cost_low, 550000, -4)
 check_n('Low end: break-even at $3, files', cost_low / S_LOW, 180000, -4)
 
 print('\nAccuracy of the diabetes field (Section 4.1, Table D5)')
-N_T, N_TC, N_H = 960, 1540, 400
-typed = dict(n11=11, n10=22, n01=28, n00=N_T - 61)   # LLM 33, abstractors 39 missed
+N_T, N_TC, N_H = 2720, 1540, 400
+typed = dict(n11=31, n10=62, n01=79, n00=N_T - 172)  # LLM 93, abstractors 110 missed
 k_llm = typed['n11'] + typed['n10']
-check('Omissions, LLM, typed: rate %', k_llm / N_T, 3.44)
-check('  upper bound, one-sided 95%', upper(k_llm, N_T, 0.95), 4.57)
+check('Omissions, LLM, typed: rate %', k_llm / N_T, 3.42)
+check('  upper bound, one-sided 95%', upper(k_llm, N_T, 0.95), 4.05)
 check_text('  verdict against the 5% ceiling', verdict(lower(k_llm, N_T, .95), upper(k_llm, N_T, .95), .05), 'pass')
 d, lo, hi = paired_newcombe(conf=0.95, **typed)
 check('Omissions vs today: difference, points', d, -0.62)
-check('  upper bound, one-sided 95%, points', hi, 0.60)
+check('  upper bound, one-sided 95%, points', hi, 0.09)
 check_text('  verdict against the 1.90 margin', verdict(lo, hi, d1), 'pass')
 comm = dict(n11=1, n10=2, n01=3, n00=N_TC - 6)        # LLM 3, abstractors 4 invented
 check('Commissions, LLM, typed: rate %', 3 / N_TC, 0.19)
@@ -115,16 +126,16 @@ check('  lower bound, one-sided 95%', lower(28, N_H, 0.95), 5.02)
 check('  upper bound, one-sided 95%', upper(28, N_H, 0.95), 9.47)
 check_text('  verdict against the 5% ceiling', verdict(lower(28, N_H, .95), upper(28, N_H, .95), .05), 'fail')
 g, glo, ghi = wald_two(28, N_H, k_llm, N_T, Z(0.95))
-check('Document-type gap, points', g, 3.56)
-check('  90% interval, low', glo, 1.3, 1)
-check('  90% interval, high', ghi, 5.9, 1)
+check('Document-type gap, points', g, 3.58)
+check('  90% interval, low', glo, 1.4, 1)
+check('  90% interval, high', ghi, 5.8, 1)
 check_text('  verdict, equivalence within 5 points', equivalence(glo, ghi, 0.05), 'inconclusive')
 only_one = typed['n10'] + typed['n01'] + 22 + 10
-check_n('Files missed by only one reader (typed 50, handwritten 32)', only_one, 82)
+check_n('Files missed by only one reader (typed 141, handwritten 32)', only_one, 173)
 
 print('\nConsistency (Section 4.2)')
-check('Changed over five runs, 30 of 3,200: rate %', 30 / 3200, 0.94)
-check('  upper bound, one-sided 95%', upper(30, 3200, 0.95), 1.27)
+check('Changed over five runs, 46 of 4,960: rate %', 46 / 4960, 0.93)
+check('  upper bound, one-sided 95%', upper(46, 4960, 0.95), 1.18)
 
 print('\nDecision accuracy (Section 4.3, Table D6), 2,500 typed files')
 check('More adverse, LLM, 12: upper bound 97.5%', upper(12, 2500, 0.975), 0.84)

@@ -1,4 +1,4 @@
-"""Reproduces every computed number of the paper's running example (Sections 4.1-4.5, Appendix D.4, D.6, D.8).
+"""Reproduces every computed number of the paper's running example (Sections 4.1-4.7, Appendices D.3, D.9-D.14).
 
 All counts are stylized, chosen to illustrate the procedure; they are not data. The script recomputes each
 margin, bound, sample size and cost from the stated inputs and compares it with the value printed in the paper.
@@ -53,7 +53,7 @@ PSI = 0.056              # planning share of diabetic files missed by only one o
 RATE = 0.81              # loaded cost per abstractor minute, $ (2011)
 MIN_PER_FILE = 15        # minutes per file and abstractor
 
-print('Margins (Appendix D.4, Table D2)')
+print('Margins (Appendix D.3, Table D2)')
 M1 = UNDISCLOSED - TODAY_MISS
 d1 = (1 - F_KEEP) * M1
 d2 = S / (PI * C_MISS)
@@ -70,7 +70,7 @@ check('Commission ceiling, %', c_comm, 0.88)
 check('Commission margin / omission margin', odds, 0.18, 2, 1.0)
 check('Route 2 margin at $3 saving, points', S_LOW / (PI * C_MISS), 0.4, 1)
 
-print('\nSizing (Section 4.5, Appendix D.4)')
+print('\nSizing (Section 4.5, Appendix D.13)')
 n_typed_dia = nam_paired_n(d1, PSI)
 check_n('Typed diabetic files for the 1.90-point margin (Nam, 80% power)', n_typed_dia, 960, -1)
 n_ceil = n_for_power(0.04, 0.95, CEIL_OMIT)     # planning rate 4% (the LLM as good as today's abstractors)
@@ -93,7 +93,7 @@ check_n('Power, commission margin at 1,540 files, %', 100 * ni_power(0.0034, 154
 check_n('Power, decision margin at 2,500 files, %', 100 * ni_power(0.005, 2500, 0.01, 0.025), 70, -1)
 check_n('Power, handwritten ceiling at 400 files, 4% rate, %', 100 * exact_power(400, 0.04, 0.95, CEIL_OMIT), 20, -1)
 
-print('\nCost of the test (Appendix D.4)')
+print('\nCost of the test (Appendix D.14)')
 files_ref = 4960 + 500
 cost = files_ref * 2 * MIN_PER_FILE * RATE
 check_n('Reference answers, 5,460 files, $', cost, 133000, -3)
@@ -103,7 +103,7 @@ cost_low = 22500 * 2 * MIN_PER_FILE * RATE
 check_n('Low end: reference answers for 22,500 files, $', cost_low, 550000, -4)
 check_n('Low end: break-even at $3, files', cost_low / S_LOW, 180000, -4)
 
-print('\nAccuracy of the diabetes field (Section 4.1, Table D5)')
+print('\nAccuracy of the diabetes field (Section 4.1, Table D4)')
 N_T, N_TC, N_H = 2720, 1540, 400
 typed = dict(n11=31, n10=62, n01=79, n00=N_T - 172)  # LLM 93, abstractors 110 missed
 k_llm = typed['n11'] + typed['n10']
@@ -125,6 +125,12 @@ check('Omissions, handwritten: rate %', 28 / N_H, 7.0, 1)
 check('  lower bound, one-sided 95%', lower(28, N_H, 0.95), 5.02)
 check('  upper bound, one-sided 95%', upper(28, N_H, 0.95), 9.47)
 check_text('  verdict against the 5% ceiling', verdict(lower(28, N_H, .95), upper(28, N_H, .95), .05), 'fail')
+hand = dict(n11=6, n10=22, n01=10, n00=N_H - 38)      # LLM 28, underwriters 16 missed (Table D4, row added 2026-12-03)
+d, lo, hi = paired_newcombe(conf=0.95, **hand)
+check('Omissions vs today, handwritten: difference, points', d, 3.00)
+check('  lower bound, one-sided 95%, points', lo, 0.68)
+check('  upper bound, one-sided 95%, points', hi, 5.44)
+check_text('  verdict against the 1.90 margin', verdict(lo, hi, d1), 'inconclusive')
 g, glo, ghi = wald_two(28, N_H, k_llm, N_T, Z(0.95))
 check('Document-type gap, points', g, 3.58)
 check('  90% interval, low', glo, 1.4, 1)
@@ -137,7 +143,7 @@ print('\nConsistency (Section 4.2)')
 check('Changed over five runs, 46 of 4,960: rate %', 46 / 4960, 0.93)
 check('  upper bound, one-sided 95%', upper(46, 4960, 0.95), 1.18)
 
-print('\nDecision accuracy (Section 4.3, Table D6), 2,500 typed files')
+print('\nDecision accuracy (Section 4.3, Table D5), 2,500 typed files')
 check('More adverse, LLM, 12: upper bound 97.5%', upper(12, 2500, 0.975), 0.84)
 check('Less adverse, LLM, 9: upper bound 95%', upper(9, 2500, 0.95), 0.63)
 more = dict(n11=5, n10=7, n01=8, n00=2480)    # LLM 12, today 13
@@ -152,7 +158,7 @@ differ = more['n10'] + more['n01'] + less['n10'] + less['n01']
 check_n('Decisions that differ from today', differ, 31)
 check('  agreement, %', 1 - differ / 2500, 98.8, 1)
 
-print('\nFairness, automated path (Section 4.4, Table D7): more adverse decisions, gap vs the group of 1,370')
+print('\nFairness, automated path (Section 4.4, Table D6): more adverse decisions, gap vs the group of 1,370')
 A_K, A_N = 8, 1370
 z95, z_look = Z(0.975), Z(0.9875)            # 95% interval; 97.5% interval at each of two looks
 for label, k, n, z, paper in [('group of 500', 2, 500, z95, (-0.18, -0.82, 0.90, 'pass')),
@@ -167,7 +173,7 @@ for label, k, n, z, paper in [('group of 500', 2, 500, z95, (-0.18, -0.82, 0.90,
 d, lo, hi = unpaired_newcombe(2, 480, 7, A_N, z95)
 check('Proportional split (7/2/2/1), group of 480: upper bound', hi, 1.03)
 
-print('\nFairness, assistive path (Appendix D.6): change with vs without the summary, gap vs the largest group')
+print('\nFairness, assistive path (Appendix D.11): change with vs without the summary, gap vs the largest group')
 dA, vA = paired_change(1370, 3, 3)
 for label, n, up, down, paper in [('group of 500', 500, 1, 1, (0.0, -0.66, 0.66)),
                                   ('group of 480', 480, 1, 1, (0.0, -0.68, 0.68)),

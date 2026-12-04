@@ -6,7 +6,7 @@
 - Newcombe's hybrid score interval for a difference of two independent proportions.
 - Wald interval for two independent proportions (document-type gap).
 - Nam/Connor sample size for paired non-inferiority.
-- Exact power of the ceiling reading, and the zero-error and half-the-ceiling sample sizes of Table D3.
+- Exact power of the ceiling reading, and the zero-error and half-the-ceiling sample sizes of Table D7.
 """
 from math import comb, sqrt, log, ceil
 from statistics import NormalDist

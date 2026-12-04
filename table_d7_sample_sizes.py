@@ -1,9 +1,9 @@
-"""Reproduces Table D3: files needed to show an error rate below a ceiling, by confidence level.
+"""Reproduces Table D7: files needed to show an error rate below a ceiling, by confidence level.
 
 Exact one-sided (Clopper-Pearson) bounds. "None": zero errors found. "Half the ceiling": errors found at half the
 ceiling (n on a grid where that count is a whole number).
 
-Run:  python table_d3_sample_sizes.py      (Python 3.8+, standard library only)
+Run:  python table_d7_sample_sizes.py      (Python 3.8+, standard library only)
 """
 import sys
 from stats_core import n_zero, n_half

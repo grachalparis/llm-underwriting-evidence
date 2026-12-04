@@ -9,15 +9,15 @@ All counts are **stylized**, chosen to illustrate the procedure. They are not da
 | File | What it reproduces |
 |---|---|
 | `stats_core.py` | Helpers: exact (Clopper-Pearson) bounds, Wilson and Newcombe intervals (paired and unpaired), Wald gap, Nam/Connor paired sample size, exact power |
-| `running_example.py` | Table D2 margins; sizing and cost (Section 4.5, Appendix D.4); Tables D5-D7; consistency (Section 4.2); assistive-path fairness (Appendix D.6) |
-| `table_d3_sample_sizes.py` | Table D3: files needed to show an error rate below a ceiling |
+| `running_example.py` | Table D2 margins (Appendix D.3); sizing (Section 4.5, Appendix D.13) and cost (Appendix D.14); Tables D4-D6 (Appendices D.9, D.10, D.12); consistency (Section 4.2); assistive-path fairness (Appendix D.11) |
+| `table_d7_sample_sizes.py` | Table D7: files needed to show an error rate below a ceiling |
 
 ## Run
 
 Python 3.8 or later, standard library only (no packages to install).
 
 ```
-python table_d3_sample_sizes.py
+python table_d7_sample_sizes.py
 python running_example.py
 ```
 
